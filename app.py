@@ -1,6 +1,12 @@
 """
-Ultra-clean Dash application - Direct callback assignment without wrapper functions.
-Eliminates all unnecessary indirection layers.
+MCR Modeling Application - Optimized Monte Carlo Simulation for Wind Turbine Components
+
+Features:
+- High-performance simulation engine with NumPy vectorization and Numba JIT
+- Support for up to 100,000 simulations
+- P10/P50/P90 statistical analysis
+- CDF charts, confidence bands, and component contribution breakdown
+- Expected failures per turbine per year metrics
 """
 
 import dash
@@ -23,7 +29,7 @@ from callbacks import (
     perform_failure_analysis,
     update_analysis_visualizations,
     execute_monte_carlo_simulation,
-    update_simulation_visualizations
+    update_enhanced_visualizations
 )
 
 # Initialize Dash app
@@ -114,7 +120,7 @@ app.callback(
      Input('raw-rates-store', 'data')]
 )(update_analysis_visualizations)
 
-# Simulation callback
+# Simulation callback - Updated with new outputs
 app.callback(
     [Output('simulation-results-store', 'data'),
      Output('simulation-duration', 'children'),
@@ -125,7 +131,11 @@ app.callback(
      Output('failures-by-component-store', 'data'),
      Output('failures-by-year-store', 'data'),
      Output('failed-turbines-store', 'data'),
-     Output('failures-by-year-component-store', 'data')],
+     Output('failures-by-year-component-store', 'data'),
+     Output('simulation-stats-store', 'data'),
+     Output('component-stats-store', 'data'),
+     Output('yearly-stats-store', 'data'),
+     Output('failure-rate-stats-store', 'data')],
     [Input('run-simulation-btn', 'n_clicks')],
     [State('rates-for-analysis-store', 'data'),
      State('n-turbines', 'value'),
@@ -133,18 +143,28 @@ app.callback(
      State('random-seed', 'value')]
 )(execute_monte_carlo_simulation)
 
-# New simulation visualization callback
+# Enhanced visualization callback - All new charts
 app.callback(
-    [Output('component-failures-boxplot', 'figure'),
+    [Output('enhanced-stats-cards', 'children'),
+     Output('cdf-total-failures', 'figure'),
+     Output('cdf-failure-rate', 'figure'),
+     Output('component-contribution-pie', 'figure'),
+     Output('component-failures-boxplot', 'figure'),
+     Output('yearly-confidence-bands', 'figure'),
      Output('yearly-failures-boxplot', 'figure'),
      Output('failed-turbines-histogram', 'figure'),
-     Output('year-component-heatmap', 'figure')],
-    [Input('failures-by-component-store', 'data'),
+     Output('year-component-heatmap', 'figure'),
+     Output('failures-per-turbine-year-table', 'children')],
+    [Input('simulation-results-store', 'data'),
+     Input('component-stats-store', 'data'),
+     Input('yearly-stats-store', 'data'),
+     Input('failure-rate-stats-store', 'data'),
+     Input('failures-by-component-store', 'data'),
      Input('failures-by-year-store', 'data'),
      Input('failed-turbines-store', 'data'),
-     Input('failures-by-year-component-store', 'data'),
-     State('num-simulations', 'value')]
-)(update_simulation_visualizations)
+     Input('failures-by-year-component-store', 'data')],
+    [State('num-simulations', 'value')]
+)(update_enhanced_visualizations)
 
 
 if __name__ == '__main__':

@@ -235,9 +235,12 @@ def create_analysis_charts():
     ])
 
 def create_simulation_panel():
-    """Create the Monte Carlo simulation panel."""
+    """Create the Monte Carlo simulation panel with extended range up to 100K simulations."""
     return dbc.Card([
-        dbc.CardHeader("Monte Carlo Simulation"),
+        dbc.CardHeader([
+            html.H5("Monte Carlo Simulation", style={'margin': '0', 'fontWeight': 'bold'}),
+            html.Small("Optimized engine with Numba JIT compilation", className="text-muted")
+        ]),
         dbc.CardBody([
             dbc.Row([
                 dbc.Col([
@@ -245,47 +248,49 @@ def create_simulation_panel():
                     dcc.Slider(
                         id='num-simulations',
                         min=100,
-                        max=10000,
+                        max=100000,
                         step=100,
                         value=1000,
                         marks={
                             100: '100',
                             1000: '1K',
-                            2000: '2K',
                             5000: '5K',
-                            10000: '10K'
+                            10000: '10K',
+                            25000: '25K',
+                            50000: '50K',
+                            100000: '100K'
                         },
                         tooltip={"placement": "bottom", "always_visible": True}
                     )
                 ], width=12)
             ], className="mb-3"),
-            
+
             dbc.Row([
                 dbc.Col([
                     dbc.Label("Random Seed (Optional)"),
                     dbc.Input(id='random-seed', type='number', value=42, placeholder="Enter seed for reproducible results")
                 ], width=12)
             ], className="mb-3"),
-            
+
             dbc.Row([
                 dbc.Col([
                     dbc.Button(
-                        "Run Simulation", 
-                        id='run-simulation-btn', 
-                        color="primary", 
-                        size="lg", 
+                        "Run Simulation",
+                        id='run-simulation-btn',
+                        color="primary",
+                        size="lg",
                         className="w-100",
                         disabled=True
                     )
                 ], width=12)
             ], className="mb-3"),
-            
+
             # Simulation Duration Alert
-            dbc.Alert(id='simulation-duration', is_open=False, duration=4000, color="success"),
-            
-            # Dynamic Thresholds
+            dbc.Alert(id='simulation-duration', is_open=False, duration=8000, color="success"),
+
+            # Dynamic Thresholds - Enhanced with P50
             html.Div(id='threshold-cards', className="mb-3"),
-            
+
             # Simulation Results
             dcc.Loading([
                 dcc.Graph(id='simulation-histogram'),
@@ -295,47 +300,150 @@ def create_simulation_panel():
     ])
 
 def create_simulation_results_layout():
-    """Create the layout for displaying simulation results."""
+    """Create the enhanced layout for displaying simulation results with new visualizations."""
     return dbc.Card([
-        dbc.CardHeader("Simulation Results"),
+        dbc.CardHeader([
+            html.H5("Simulation Results", style={'margin': '0', 'fontWeight': 'bold'}),
+            html.Small("P10/P50/P90 Statistical Analysis", className="text-muted")
+        ]),
         dbc.CardBody([
+            # Enhanced Statistics Cards
+            html.Div(id='enhanced-stats-cards', className="mb-4"),
+
             dcc.Loading([
-                dcc.Graph(id='component-failures-boxplot'),
-                dcc.Graph(id='yearly-failures-boxplot'),
-                dcc.Graph(id='failed-turbines-histogram'),
-                dcc.Graph(id='year-component-heatmap')
+                # Row 1: CDF Charts
+                dbc.Row([
+                    dbc.Col([
+                        html.H6("Cumulative Distribution - Total Failures", className="text-center"),
+                        dcc.Graph(id='cdf-total-failures')
+                    ], width=6),
+                    dbc.Col([
+                        html.H6("Cumulative Distribution - Failure Rate", className="text-center"),
+                        dcc.Graph(id='cdf-failure-rate')
+                    ], width=6)
+                ], className="mb-4"),
+
+                # Row 2: Component Analysis
+                dbc.Row([
+                    dbc.Col([
+                        html.H6("Component Contribution", className="text-center"),
+                        dcc.Graph(id='component-contribution-pie')
+                    ], width=4),
+                    dbc.Col([
+                        html.H6("P10/P50/P90 by Component", className="text-center"),
+                        dcc.Graph(id='component-failures-boxplot')
+                    ], width=8)
+                ], className="mb-4"),
+
+                # Row 3: Yearly Analysis with Confidence Bands
+                dbc.Row([
+                    dbc.Col([
+                        html.H6("Yearly Failures with Confidence Bands (P10-P90)", className="text-center"),
+                        dcc.Graph(id='yearly-confidence-bands')
+                    ], width=12)
+                ], className="mb-4"),
+
+                # Row 4: Box Plots
+                dbc.Row([
+                    dbc.Col([
+                        dcc.Graph(id='yearly-failures-boxplot')
+                    ], width=6),
+                    dbc.Col([
+                        dcc.Graph(id='failed-turbines-histogram')
+                    ], width=6)
+                ], className="mb-4"),
+
+                # Row 5: Heatmap
+                dbc.Row([
+                    dbc.Col([
+                        html.H6("Component-Year Heatmap", className="text-center"),
+                        dcc.Graph(id='year-component-heatmap')
+                    ], width=12)
+                ], className="mb-4"),
+
+                # Row 6: Expected Failures Table
+                dbc.Row([
+                    dbc.Col([
+                        html.H6("Expected Failures per Turbine per Year", className="mb-2"),
+                        html.Div(id='failures-per-turbine-year-table')
+                    ], width=12)
+                ])
             ])
         ])
     ], className="mt-3")
 
 def create_threshold_cards(thresholds):
-    """Create dynamic threshold cards."""
+    """Create dynamic threshold cards with P10/P50/P90."""
+    p50 = thresholds.get('p50', thresholds.get('average', 0))
     return dbc.Row([
         dbc.Col([
             dbc.Card([
                 dbc.CardBody([
-                    html.H4(f"{thresholds['average']:.1f}", className="text-primary text-center"),
-                    html.P("λ Average", className="mb-0 text-center small")
+                    html.H4(f"{thresholds['average']:.1f}", className="text-danger text-center"),
+                    html.P("Mean", className="mb-0 text-center small")
                 ])
             ], color="light", outline=True)
-        ], width=4),
+        ], width=3),
         dbc.Col([
             dbc.Card([
                 dbc.CardBody([
                     html.H4(f"{thresholds['p10']:.1f}", className="text-info text-center"),
-                    html.P("P10 %", className="mb-0 text-center small")
+                    html.P("P10 (Best)", className="mb-0 text-center small")
                 ])
             ], color="light", outline=True)
-        ], width=4),
+        ], width=3),
+        dbc.Col([
+            dbc.Card([
+                dbc.CardBody([
+                    html.H4(f"{p50:.1f}", className="text-success text-center"),
+                    html.P("P50 (Median)", className="mb-0 text-center small")
+                ])
+            ], color="light", outline=True)
+        ], width=3),
         dbc.Col([
             dbc.Card([
                 dbc.CardBody([
                     html.H4(f"{thresholds['p90']:.1f}", className="text-warning text-center"),
-                    html.P("P90 %", className="mb-0 text-center small")
+                    html.P("P90 (Worst)", className="mb-0 text-center small")
                 ])
             ], color="light", outline=True)
-        ], width=4)
+        ], width=3)
     ])
+
+
+def create_enhanced_stats_cards(stats_dict):
+    """Create enhanced statistics cards showing multiple metrics with P10/P50/P90."""
+    cards = []
+
+    for key, stat in stats_dict.items():
+        card = dbc.Col([
+            dbc.Card([
+                dbc.CardHeader(stat['title'], className="text-center py-1"),
+                dbc.CardBody([
+                    dbc.Row([
+                        dbc.Col([
+                            html.Small("P10", className="text-muted"),
+                            html.H6(f"{stat['p10']:.2f}", className="text-info mb-0")
+                        ], width=3, className="text-center"),
+                        dbc.Col([
+                            html.Small("P50", className="text-muted"),
+                            html.H6(f"{stat['p50']:.2f}", className="text-success mb-0")
+                        ], width=3, className="text-center"),
+                        dbc.Col([
+                            html.Small("Mean", className="text-muted"),
+                            html.H6(f"{stat['mean']:.2f}", className="text-danger mb-0")
+                        ], width=3, className="text-center"),
+                        dbc.Col([
+                            html.Small("P90", className="text-muted"),
+                            html.H6(f"{stat['p90']:.2f}", className="text-warning mb-0")
+                        ], width=3, className="text-center")
+                    ])
+                ], className="py-2")
+            ], className="h-100")
+        ], width=4)
+        cards.append(card)
+
+    return dbc.Row(cards, className="g-2")
 
 def create_store_components():
     """Create data store components."""
@@ -348,5 +456,11 @@ def create_store_components():
         dcc.Store(id='failures-by-component-store'),
         dcc.Store(id='failures-by-year-store'),
         dcc.Store(id='failed-turbines-store'),
-        dcc.Store(id='failures-by-year-component-store')
+        dcc.Store(id='failures-by-year-component-store'),
+        # New stores for enhanced simulation results
+        dcc.Store(id='simulation-stats-store'),
+        dcc.Store(id='component-stats-store'),
+        dcc.Store(id='yearly-stats-store'),
+        dcc.Store(id='turbine-stats-store'),
+        dcc.Store(id='failure-rate-stats-store')
     ]
